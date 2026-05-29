@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Dispatch Log-Out Sheet</title>
+
+<!-- PWA manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- iOS home screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dispatch Log">
+<link rel="apple-touch-icon" href="icon-180.png">
+
+<!-- Android / Chrome -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f2847">
+<link rel="shortcut icon" href="icon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0f2847; --navy-mid: #1b3a6b; --navy-light: #2a5298;
+    --accent: #e8a020; --accent-light: #fff3dc;
+    --surface: #f4f6fb; --border: #dde2eb;
+    --text: #1a2235; --text-muted: #6b7a99;
+    --compliant: #1a6b3a; --compliant-bg: #e6f4ec;
+    --non-bg: #fce8e0; --non-text: #8b2e0a;
+    --pending-bg: #f0f2f7; --pending-text: #8a94aa;
+    --white: #fff;
+    --radius: 8px; --radius-lg: 12px;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  body { font-family: var(--sans); background: #e8ecf5; color: var(--text); min-height: 100vh; }
+
+  .topnav {
+    background: var(--navy); display: flex; align-items: center;
+    justify-content: space-between; padding: 0 2rem; height: 56px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 12px; }
+  .nav-icon { width: 34px; height: 34px; background: var(--accent); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon svg { width: 20px; height: 20px; fill: var(--navy); }
+  .nav-title { color: #fff; font-size: 15px; font-weight: 600; }
+  .nav-sub { color: #7ca3d4; font-size: 11px; margin-top: 1px; }
+  .nav-actions { display: flex; gap: 8px; align-items: center; }
+  .nav-btn { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 6px; cursor: pointer; border: none; display: flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap; }
+  .btn-ghost { background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.18); }
+  .btn-accent { background: var(--accent); color: var(--navy); font-weight: 700; }
+  .btn-accent:hover { background: #f0b030; }
+  .btn-danger { background: rgba(220,50,30,0.15); color: #ffaaaa; border: 1px solid rgba(220,50,30,0.2); font-size:12px; }
+  .btn-danger:hover { background: rgba(220,50,30,0.25); }
+
+  .app { display: flex; min-height: calc(100vh - 56px); }
+
+  .sidebar { width: 230px; min-width: 230px; background: var(--white); border-right: 1px solid var(--border); padding: 1.1rem 0; overflow-y: auto; max-height: calc(100vh - 56px); position: sticky; top: 56px; }
+  .sidebar-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); padding: 0 1.1rem; margin-bottom: 5px; }
+  .sidebar-item { display: flex; align-items: center; gap: 9px; padding: 8px 1.1rem; cursor: pointer; font-size: 13px; color: var(--text); border-left: 3px solid transparent; transition: all 0.12s; }
+  .sidebar-item:hover { background: var(--surface); }
+  .sidebar-item.active { background: #e8edf7; color: var(--navy-mid); font-weight: 600; border-left-color: var(--navy-mid); }
+  .sidebar-date { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .sidebar-pct { font-size: 10px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+  .sidebar-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .sidebar-dot.today { background: var(--accent); }
+  .new-sheet-btn { margin: 0 1rem 1rem; padding: 9px; background: var(--navy); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 600; width: calc(100% - 2rem); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .new-sheet-btn:hover { background: var(--navy-mid); }
+
+  .main { flex: 1; padding: 1.5rem 1.75rem; overflow-x: auto; }
+
+  .sheet-card { background: var(--white); border-radius: var(--radius-lg); box-shadow: 0 2px 16px rgba(15,40,71,0.09); max-width: 1180px; margin: 0 auto; overflow: hidden; border: 1px solid var(--border); }
+
+  .sheet-header { background: var(--navy); padding: 1rem 1.75rem; display: flex; align-items: center; justify-content: space-between; }
+  .sh-left { display: flex; align-items: center; gap: 14px; }
+  .sh-icon { width: 44px; height: 44px; background: rgba(255,255,255,0.12); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+  .sh-icon svg { width: 24px; height: 24px; fill: #fff; }
+  .sh-title { color: #fff; font-size: 16px; font-weight: 700; }
+  .sh-sub { color: #7ca3d4; font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; margin-top: 3px; }
+  .sh-badges { display: flex; gap: 8px; }
+  .sh-badge { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: 7px; padding: 6px 14px; text-align: center; min-width: 90px; }
+  .sh-badge-label { color: #7ca3d4; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .sh-badge-val { color: #fff; font-family: var(--mono); font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+  .meta-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.75rem 1.75rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .mf label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px; }
+  .mf input { width: 100%; border: none; border-bottom: 1.5px solid #b0bcd4; background: transparent; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--text); padding: 3px 0; outline: none; }
+  .mf input:focus { border-bottom-color: var(--navy-mid); }
+
+  /* TARGET TOOLBAR */
+  .target-toolbar { background: #eef2fb; border-bottom: 1px solid #d4ddf0; padding: 8px 1.75rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .target-toolbar label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--navy-mid); white-space: nowrap; }
+  .target-toolbar input[type="text"].tt-time { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--navy-mid); border: 1.5px solid #b0bcd4; border-radius: 5px; padding: 4px 8px; background: #fff; outline: none; width: 90px; }
+  .target-toolbar input[type="text"].tt-time:focus { border-color: var(--navy-mid); }
+  .tt-btn { font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 5px 13px; border-radius: 5px; cursor: pointer; border: none; background: var(--navy-mid); color: #fff; transition: background 0.15s; }
+  .tt-btn:hover { background: var(--navy); }
+  .tt-btn.clear { background: #c0c8d8; color: var(--text); }
+  .tt-btn.clear:hover { background: #a8b0c4; }
+  .tt-sep { width: 1px; height: 20px; background: #c8d4e8; margin: 0 4px; }
+  .tt-adv { font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 5px 13px; border-radius: 5px; cursor: pointer; border: 1px solid #b0bcd4; background: #fff; color: var(--navy-mid); }
+  .tt-adv:hover { background: var(--surface); }
+  .toolbar-info { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 860px; }
+  thead tr { background: #1b3a6b; }
+  thead th { color: #c8d8f0; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; padding: 9px 10px; text-align: left; border-right: 1px solid rgba(255,255,255,0.07); white-space: nowrap; }
+  thead th:last-child { border-right: none; }
+  thead th.th-comp { background: #14304f; color: #8ee0b4; }
+
+  tbody tr { border-bottom: 1px solid #edf0f7; }
+  tbody tr:nth-child(even) { background: #f9fafc; }
+  tbody tr:nth-child(odd) { background: #fff; }
+  tbody tr:hover { background: #eef2fb; }
+
+  td { padding: 4px 8px; vertical-align: middle; }
+  td.td-no { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--navy-mid); text-align: center; width: 38px; }
+  td input, td select { width: 100%; border: none; border-bottom: 1px solid transparent; background: transparent; font-family: var(--sans); font-size: 12px; color: var(--text); padding: 4px 2px; outline: none; transition: border-color 0.15s; }
+  td input:focus, td select:focus { border-bottom-color: var(--navy-light); background: rgba(42,82,152,0.05); border-radius: 3px; }
+  td input.time-in { font-family: var(--mono); font-size: 12px; }
+  td input.scanner-in { font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
+  td select { cursor: pointer; font-weight: 600; font-size: 11px; }
+  td.td-del { width: 36px; text-align: center; }
+  .del-btn { background: none; border: none; cursor: pointer; color: #c0c8d8; font-size: 15px; padding: 3px 6px; border-radius: 4px; transition: all 0.15s; }
+  .del-btn:hover { color: #c0392b; background: #fce8e0; }
+
+  /* COMPLIANCE */
+  td.td-comp { width: 110px; text-align: center; }
+  .comp-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+  .comp-ok   { background: var(--compliant-bg); color: var(--compliant); }
+  .comp-fail { background: var(--non-bg); color: var(--non-text); }
+  .comp-pend { background: var(--pending-bg); color: var(--pending-text); }
+
+  /* SUMMARY BAR */
+  .summary-bar { background: linear-gradient(90deg,#f0f4ff,#eaf0ff); border-top: 1px solid #d4ddf0; border-bottom: 1px solid #d4ddf0; padding: 10px 1.75rem; display: flex; align-items: center; gap: 2rem; flex-wrap: wrap; }
+  .cs { display: flex; flex-direction: column; align-items: center; }
+  .cs-val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--navy-mid); line-height: 1; }
+  .cs-val.good { color: var(--compliant); }
+  .cs-val.bad  { color: var(--non-text); }
+  .cs-val.grey { color: var(--text-muted); }
+  .cs-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-top: 3px; font-weight: 600; }
+  .prog-wrap { flex: 1; min-width: 180px; }
+  .prog-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .prog-track { height: 9px; background: #dde2eb; border-radius: 20px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 20px; transition: width 0.4s; }
+  .prog-green { background: linear-gradient(90deg,#1a6b3a,#2eb86e); }
+  .prog-amber { background: linear-gradient(90deg,#c07a00,#e8a020); }
+  .prog-red   { background: linear-gradient(90deg,#c0392b,#e74c3c); }
+
+  .add-row-bar { padding: 9px 1.75rem; border-top: 1px dashed var(--border); display: flex; align-items: center; gap: 10px; }
+  .add-row-btn { background: none; border: 1px dashed #b0bcd4; border-radius: 6px; font-family: var(--sans); font-size: 12px; color: var(--text-muted); padding: 5px 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.15s; }
+  .add-row-btn:hover { border-color: var(--navy-mid); color: var(--navy-mid); background: #eef2fb; }
+
+  .sig-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; padding: 1rem 1.75rem; border-top: 1px solid var(--border); background: var(--surface); }
+  .sig-item label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 6px; }
+  .sig-line { border-bottom: 1.5px solid #b0bcd4; height: 30px; }
+
+  .sheet-note { margin: 0 1.75rem 1rem; padding: 8px 12px; background: var(--accent-light); border: 1px solid #f0c84a; border-radius: 6px; font-size: 11px; color: #7a5c00; display: flex; align-items: center; gap: 8px; }
+
+  /* MODALS */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: var(--radius-lg); padding: 2rem; width: 440px; box-shadow: 0 8px 40px rgba(0,0,0,0.22); max-height: 90vh; display: flex; flex-direction: column; }
+  .modal h3 { font-size: 16px; margin-bottom: 6px; color: var(--text); flex-shrink: 0; }
+  .modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 1rem; flex-shrink: 0; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1rem; flex-shrink: 0; }
+  .modal-btn { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 8px 18px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--text); }
+  .modal-btn:hover { background: var(--surface); }
+  .modal-btn.confirm { background: #c0392b; color: #fff; border-color: #c0392b; }
+  .modal-btn.primary { background: var(--navy-mid); color: #fff; border-color: var(--navy-mid); }
+  .modal-btn.primary:hover { background: var(--navy); }
+
+  .global-wrap { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f0f4ff; border-radius: 7px; margin-bottom: 1rem; flex-shrink: 0; }
+  .global-wrap label { font-size: 12px; font-weight: 700; color: var(--navy-mid); white-space: nowrap; }
+  .global-wrap input { font-family: var(--mono); font-size: 14px; font-weight: 700; border: 2px solid var(--navy-mid); border-radius: 6px; padding: 5px 10px; width: 100px; color: var(--navy-mid); outline: none; }
+  .global-wrap button { font-family: var(--sans); font-size: 12px; font-weight: 700; padding: 6px 12px; background: var(--navy-mid); color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+  .target-rows-wrap { overflow-y: auto; flex: 1; }
+  .tr-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #f0f2f7; }
+  .tr-row:last-child { border-bottom: none; }
+  .tr-num { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--navy-mid); width: 30px; flex-shrink: 0; }
+  .tr-route { font-size: 12px; flex: 1; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-input { font-family: var(--mono); font-size: 13px; font-weight: 600; border: 1.5px solid var(--border); border-radius: 5px; padding: 4px 8px; width: 95px; outline: none; color: var(--navy-mid); }
+  .tr-input:focus { border-color: var(--navy-mid); }
+
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  .empty-state h3 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--navy); color: #fff; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 20px rgba(0,0,0,0.25); z-index: 999; transform: translateY(80px); opacity: 0; transition: all 0.3s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media print {
+    body { background: #fff; }
+    .topnav, .sidebar, .nav-actions, .add-row-bar, .del-btn, .target-toolbar { display: none !important; }
+    .app { display: block; }
+    .main { padding: 0; }
+    .sheet-card { box-shadow: none; border: none; border-radius: 0; max-width: 100%; }
+    table { min-width: unset; }
+    thead th, thead tr, .comp-badge, .summary-bar, .meta-bar, .sheet-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    thead th { font-size: 9px; padding: 7px 6px; }
+    td { padding: 4px 6px; }
+    td input, td select { font-size: 11px; border-bottom: 1px solid #ccc !important; }
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #c8d0e0; border-radius: 4px; }
+
+  /* INSTALL BANNER */
+  #install-banner {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+    background: var(--navy); color: #fff; padding: 12px 1.5rem;
+    align-items: center; gap: 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+  }
+  #install-banner .ib-icon { width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; }
+  #install-banner .ib-text { flex: 1; }
+  #install-banner .ib-title { font-size: 14px; font-weight: 700; }
+  #install-banner .ib-sub { font-size: 12px; color: #7ca3d4; margin-top: 1px; }
+  #install-banner .ib-btn { font-family: var(--sans); font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 7px; cursor: pointer; border: none; background: var(--accent); color: var(--navy); white-space: nowrap; }
+  #install-banner .ib-close { background: none; border: none; color: #7ca3d4; font-size: 20px; cursor: pointer; padding: 4px; line-height: 1; }
+
+  /* Safe area for notch phones */
+  .topnav { padding-top: env(safe-area-inset-top); }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+</style>
+</head>
+<body>
+
+<div id="install-banner">
+  <img class="ib-icon" src="icon-192.png" alt="">
+  <div class="ib-text">
+    <div class="ib-title">Install Dispatch Log</div>
+    <div class="ib-sub">Add to your home screen for offline access</div>
+  </div>
+  <button class="ib-btn" onclick="installApp()">Install</button>
+  <button class="ib-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+</div>
+
+<nav class="topnav">
+  <div class="nav-brand">
+    <div class="nav-icon">
+      <svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zm-.5 1.5 1.96 2.5H17V9.5h2.5zM6 18c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm11 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>
+    </div>
+    <div>
+      <div class="nav-title">Dispatch Log-Out Sheet</div>
+      <div class="nav-sub">Fleet &amp; Distribution Management</div>
+    </div>
+  </div>
+  <div class="nav-actions">
+    <button class="nav-btn btn-ghost" onclick="openTargetModal()">🎯 Set Targets</button>
+    <button class="nav-btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="nav-btn btn-ghost" onclick="window.print()">🖨 Print</button>
+    <button class="nav-btn btn-accent" onclick="newSheet()">+ New Sheet</button>
+  </div>
+</nav>
+
+<div class="app">
+  <aside class="sidebar">
+    <div style="margin-bottom:1rem;">
+      <button class="new-sheet-btn" onclick="newSheet()">+ New Day Sheet</button>
+    </div>
+    <div class="sidebar-label">Sheets</div>
+    <div id="sidebar-list"></div>
+  </aside>
+
+  <main class="main">
+    <div class="empty-state" id="empty-state">
+      <h3>No sheets yet</h3>
+      <p>Click <strong>+ New Day Sheet</strong> to create today's dispatch log.</p>
+    </div>
+    <div id="sheet-area" style="display:none;"></div>
+  </main>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal" style="max-height:unset;">
+    <h3>Delete this sheet?</h3>
+    <p>This will permanently remove the sheet and all its records. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal('del-modal')">Cancel</button>
+      <button class="modal-btn confirm" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TARGET MODAL -->
+<div class="modal-overlay" id="target-modal">
+  <div class="modal">
+    <h3>🎯 Set Target Departure Times</h3>
+    <p>Set a single global target for all rows, or adjust each route individually. Use HH:MM (24-hr format).</p>
+
+    <div class="global-wrap">
+      <label>Global target:</label>
+      <input type="text" id="global-target-input" placeholder="06:00" maxlength="5">
+      <button onclick="applyGlobalTarget()">Apply to all</button>
+    </div>
+
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;flex-shrink:0;">Per-row targets</div>
+    <div class="target-rows-wrap" id="target-rows"></div>
+
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal('target-modal')">Cancel</button>
+      <button class="modal-btn primary" onclick="saveTargets()">Save Targets</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DB_KEY = 'dispatch_v4';
+let sheets = [], activeId = null, pendingDelete = null, tempTargets = [];
+
+const pad = n => String(n).padStart(2,'0');
+const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+
+function sheetNo(dateStr, idx) {
+  const [y,m,d] = dateStr.split('-');
+  return `DS-${y}${m}${d}-${String(idx+1).padStart(3,'0')}`;
+}
+
+function load() { try { sheets = JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch { sheets = []; } }
+function save() { localStorage.setItem(DB_KEY, JSON.stringify(sheets)); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ── COMPLIANCE ── */
+function parseTime(str) {
+  if (!str) return null;
+  const s = str.trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = parseInt(m[1]), mn = parseInt(m[2]);
+  if (h > 23 || mn > 59) return null;
+  return h * 60 + mn;
+}
+
+function calcCompliance(row) {
+  const t = parseTime(row.target), a = parseTime(row.actual);
+  if (t !== null && a !== null) return a <= t ? 'ok' : 'fail';
+  if (row.status === 'On time' || row.status === 'Early') return 'ok';
+  if (row.status === 'Delayed' || row.status === 'Cancelled') return 'fail';
+  return 'pending';
+}
+
+function compBadge(state) {
+  if (state === 'ok')   return `<span class="comp-badge comp-ok">✔ Compliant</span>`;
+  if (state === 'fail') return `<span class="comp-badge comp-fail">✘ Non-Compliant</span>`;
+  return `<span class="comp-badge comp-pend">— Pending</span>`;
+}
+
+function calcStats(rows) {
+  const total = rows.length;
+  const compliant = rows.filter(r => calcCompliance(r) === 'ok').length;
+  const nonCompliant = rows.filter(r => calcCompliance(r) === 'fail').length;
+  const pending = total - compliant - nonCompliant;
+  const pct = total > 0 ? Math.round(compliant / total * 100) : 0;
+  return { total, compliant, nonCompliant, pending, pct };
+}
+
+/* ── SHEET CRUD ── */
+function newSheet() {
+  const today = todayStr();
+  const id = `${today}-${Date.now()}`;
+  const sheet = {
+    id, date: today, displayDate: fmtDate(new Date()),
+    sheetNo: sheetNo(today, sheets.filter(s => s.date === today).length),
+    depot:'', shift:'', dispatcher:'', supervisor:'',
+    rows: [
+      {id:1,  route:'Borrowdale', target:'05:45', actual:'', scanner:'', status:'', remarks:''},
+      {id:2,  route:'Avondale',   target:'05:45', actual:'', scanner:'', status:'', remarks:''},
+      {id:3,  route:'Bindura',    target:'05:45', actual:'', scanner:'', status:'', remarks:''},
+      {id:4,  route:'Greendale',  target:'06:00', actual:'', scanner:'', status:'', remarks:''},
+      {id:5,  route:'Westgate',   target:'06:00', actual:'', scanner:'', status:'', remarks:''},
+      {id:6,  route:'Marondera',  target:'06:00', actual:'', scanner:'', status:'', remarks:''},
+      {id:7,  route:'Arundel',    target:'07:20', actual:'', scanner:'', status:'', remarks:''},
+      {id:8,  route:'Domboshava', target:'07:20', actual:'', scanner:'', status:'', remarks:''},
+      {id:9,  route:'Ngezi',      target:'07:20', actual:'', scanner:'', status:'', remarks:''},
+      {id:10, route:'Waterfalls', target:'07:40', actual:'', scanner:'', status:'', remarks:''},
+      {id:11, route:'Kwekwe',     target:'07:40', actual:'', scanner:'', status:'', remarks:''},
+      {id:12, route:'CBD',        target:'07:40', actual:'', scanner:'', status:'', remarks:''},
+      {id:13, route:'Chiremba',   target:'07:40', actual:'', scanner:'', status:'', remarks:''},
+    ]
+  };
+  sheets.unshift(sheet); save(); renderSidebar(); activateSheet(id);
+  toast('New sheet created');
+}
+
+const getSheet = id => sheets.find(s => s.id === id);
+
+function patchMeta(id, field, val) { const s=getSheet(id); if(s){s[field]=val; save();} }
+
+function patchRow(sheetId, i, field, val) {
+  const s = getSheet(sheetId); if (!s) return;
+  s.rows[i][field] = val; save();
+  // live-update compliance cell
+  const comp = calcCompliance(s.rows[i]);
+  const el = document.getElementById(`comp-${sheetId}-${i}`);
+  if (el) el.innerHTML = compBadge(comp);
+  updateSummary(sheetId);
+  renderSidebar();
+}
+
+function addRow(sheetId) {
+  const s = getSheet(sheetId); if (!s) return;
+  const maxId = s.rows.reduce((m,r) => Math.max(m,r.id), 0);
+  s.rows.push({id:maxId+1,route:'',target:'',actual:'',scanner:'',status:'',remarks:''});
+  save(); renderSheet(sheetId);
+}
+
+function deleteRow(sheetId, i) {
+  const s = getSheet(sheetId); if (!s) return;
+  if (s.rows.length <= 1) { toast('Need at least one row'); return; }
+  s.rows.splice(i,1); s.rows.forEach((r,j)=>r.id=j+1);
+  save(); renderSheet(sheetId);
+}
+
+/* ── DELETE SHEET ── */
+function promptDelete(id) { pendingDelete=id; document.getElementById('del-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); if(id==='del-modal') pendingDelete=null; }
+function confirmDelete() {
+  if (!pendingDelete) return;
+  sheets = sheets.filter(s=>s.id!==pendingDelete); save(); closeModal('del-modal');
+  if (activeId === pendingDelete) { activeId=null; document.getElementById('sheet-area').style.display='none'; }
+  renderSidebar();
+  if (sheets.length) activateSheet(sheets[0].id);
+  else document.getElementById('empty-state').style.display='';
+  toast('Sheet deleted');
+}
+
+/* ── TARGET MODAL ── */
+function openTargetModal() {
+  const s = getSheet(activeId); if (!s) { toast('No active sheet'); return; }
+  tempTargets = s.rows.map(r => r.target || '');
+  document.getElementById('global-target-input').value = '';
+  document.getElementById('target-rows').innerHTML = s.rows.map((r,i) => `
+    <div class="tr-row">
+      <span class="tr-num">#${String(i+1).padStart(2,'0')}</span>
+      <span class="tr-route">${r.route || '—'}</span>
+      <input class="tr-input" type="text" placeholder="HH:MM" maxlength="5"
+        value="${r.target||''}" oninput="tempTargets[${i}]=this.value">
+    </div>
+  `).join('');
+  document.getElementById('target-modal').classList.add('open');
+}
+
+function applyGlobalTarget() {
+  const val = document.getElementById('global-target-input').value.trim();
+  if (!val) { toast('Enter a time first'); return; }
+  const s = getSheet(activeId); if (!s) return;
+  s.rows.forEach((_,i) => {
+    tempTargets[i] = val;
+    const inp = document.querySelector(`#target-rows .tr-row:nth-child(${i+1}) .tr-input`);
+    if (inp) inp.value = val;
+  });
+}
+
+function saveTargets() {
+  const s = getSheet(activeId); if (!s) return;
+  s.rows.forEach((r,i) => r.target = tempTargets[i] || '');
+  save(); closeModal('target-modal'); renderSheet(activeId); toast('Targets saved');
+}
+
+/* ── QUICK TARGET (toolbar) ── */
+function quickApplyBlanks(id) {
+  const s = getSheet(id); if (!s) return;
+  const val = (document.getElementById(`qt-${id}`) || {}).value || '';
+  if (!val) { toast('Enter a time first'); return; }
+  let n = 0;
+  s.rows.forEach(r => { if (!r.target) { r.target = val; n++; } });
+  save(); renderSheet(id); toast(n ? `Applied ${val} to ${n} blank row${n!==1?'s':''}` : 'All targets already set');
+}
+
+function clearTargets(id) {
+  const s = getSheet(id); if (!s) return;
+  s.rows.forEach(r => r.target='');
+  save(); renderSheet(id); toast('All targets cleared');
+}
+
+/* ── SIDEBAR ── */
+function renderSidebar() {
+  const list = document.getElementById('sidebar-list');
+  if (!sheets.length) { list.innerHTML='<div style="padding:0.5rem 1.25rem;font-size:12px;color:#a0aabb;">No sheets yet</div>'; return; }
+  const today = todayStr();
+  list.innerHTML = sheets.map(s => {
+    const stats = calcStats(s.rows);
+    const isToday = s.date === today;
+    const clr = stats.pct>=80?'color:var(--compliant)':stats.pct>=50?'color:#c07a00':'color:var(--non-text)';
+    return `<div class="sidebar-item${s.id===activeId?' active':''}" onclick="activateSheet('${s.id}')">
+      <div class="sidebar-dot${isToday?' today':''}"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.sheetNo}</div>
+        <div class="sidebar-date">${s.displayDate}${isToday?' — Today':''}</div>
+        <div class="sidebar-pct" style="${clr}">${stats.pct}% compliant</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── RENDER ── */
+function activateSheet(id) {
+  activeId=id; renderSidebar(); renderSheet(id);
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('sheet-area').style.display='';
+}
+
+function summaryHTML(stats) {
+  const cls = stats.pct>=80?'prog-green':stats.pct>=50?'prog-amber':'prog-red';
+  return `
+    <div class="cs"><div class="cs-val">${stats.total}</div><div class="cs-label">Total Trips</div></div>
+    <div class="cs"><div class="cs-val good">${stats.compliant}</div><div class="cs-label">Compliant</div></div>
+    <div class="cs"><div class="cs-val bad">${stats.nonCompliant}</div><div class="cs-label">Non-Compliant</div></div>
+    <div class="cs"><div class="cs-val grey">${stats.pending}</div><div class="cs-label">Pending</div></div>
+    <div class="prog-wrap">
+      <div class="prog-label"><span>Compliance Rate</span><strong style="font-family:var(--mono)">${stats.pct}%</strong></div>
+      <div class="prog-track"><div class="prog-fill ${cls}" style="width:${stats.pct}%"></div></div>
+    </div>`;
+}
+
+function updateSummary(id) {
+  const s = getSheet(id); if (!s) return;
+  const el = document.getElementById(`sum-${id}`);
+  if (el) el.innerHTML = summaryHTML(calcStats(s.rows));
+  // update header %
+  const hb = document.getElementById(`hpct-${id}`);
+  if (hb) hb.textContent = calcStats(s.rows).pct + '%';
+}
+
+function renderSheet(id) {
+  const s = getSheet(id); if (!s) return;
+  const stats = calcStats(s.rows);
+  document.getElementById('sheet-area').innerHTML = `
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <div class="sh-left">
+        <div class="sh-icon"><svg viewBox="0 0 24 24"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zm-.5 1.5 1.96 2.5H17V9.5h2.5zM6 18c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm11 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg></div>
+        <div>
+          <div class="sh-title">Dispatch Trip Log-Out Sheet</div>
+          <div class="sh-sub">Fleet &amp; Distribution Management</div>
+        </div>
+      </div>
+      <div class="sh-badges">
+        <div class="sh-badge"><div class="sh-badge-label">Sheet No.</div><div class="sh-badge-val">${s.sheetNo}</div></div>
+        <div class="sh-badge"><div class="sh-badge-label">Date</div><div class="sh-badge-val">${s.displayDate}</div></div>
+        <div class="sh-badge" style="background:rgba(26,107,58,0.25);border-color:rgba(46,184,110,0.3);">
+          <div class="sh-badge-label" style="color:#7effa8;">Compliance</div>
+          <div class="sh-badge-val" style="color:#7effa8;" id="hpct-${id}">${stats.pct}%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="mf"><label>Depot / Branch</label><input type="text" value="${esc(s.depot)}" oninput="patchMeta('${id}','depot',this.value)"></div>
+      <div class="mf"><label>Shift</label><input type="text" value="${esc(s.shift)}" oninput="patchMeta('${id}','shift',this.value)"></div>
+      <div class="mf"><label>Dispatcher Name</label><input type="text" value="${esc(s.dispatcher)}" oninput="patchMeta('${id}','dispatcher',this.value)"></div>
+      <div class="mf"><label>Shift Supervisor</label><input type="text" value="${esc(s.supervisor)}" oninput="patchMeta('${id}','supervisor',this.value)"></div>
+    </div>
+
+    <div class="target-toolbar">
+      <label>Quick target:</label>
+      <input type="text" class="tt-time" id="qt-${id}" placeholder="06:00" maxlength="5">
+      <button class="tt-btn" onclick="quickApplyBlanks('${id}')">Fill blanks</button>
+      <button class="tt-btn clear" onclick="clearTargets('${id}')">Clear all</button>
+      <div class="tt-sep"></div>
+      <button class="tt-adv" onclick="openTargetModal()">🎯 Per-row targets</button>
+      <span class="toolbar-info">Compliance auto-updates when Actual Time or Status is set</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:38px;">#</th>
+            <th style="width:17%;">Route / Zone</th>
+            <th style="width:11%;">Target Time</th>
+            <th style="width:11%;">Actual Time</th>
+            <th style="width:13%;">Scanner Used</th>
+            <th style="width:11%;">Status</th>
+            <th class="th-comp" style="width:118px;">Compliance</th>
+            <th>Remarks</th>
+            <th style="width:36px;"></th>
+          </tr>
+        </thead>
+        <tbody>${s.rows.map((r,i)=>rowHTML(id,r,i)).join('')}</tbody>
+      </table>
+    </div>
+
+    <div class="summary-bar" id="sum-${id}">${summaryHTML(stats)}</div>
+
+    <div class="add-row-bar">
+      <button class="add-row-btn" onclick="addRow('${id}')">+ Add row</button>
+      <span style="font-size:11px;color:#a0aabb;">${s.rows.length} trip${s.rows.length!==1?'s':''}</span>
+      <span style="margin-left:auto;">
+        <button class="nav-btn btn-danger" style="font-size:12px;padding:5px 12px;" onclick="promptDelete('${id}')">🗑 Delete Sheet</button>
+      </span>
+    </div>
+
+    <div class="sig-bar">
+      <div class="sig-item"><label>Dispatcher Signature</label><div class="sig-line"></div></div>
+      <div class="sig-item"><label>Supervisor Signature</label><div class="sig-line"></div></div>
+      <div class="sig-item"><label>Time Completed</label><div class="sig-line"></div></div>
+    </div>
+
+    <div class="sheet-note">⚠ All fields must be completed before a vehicle departs. Late departures (&gt;15 min) require a reason in Remarks.</div>
+  </div>`;
+  applyAllStatuses();
+}
+
+function rowHTML(sid, r, i) {
+  const opts = ['','On time','Delayed','Early','Cancelled'].map(o =>
+    `<option value="${o}" ${r.status===o?'selected':''}>${o||'—'}</option>`).join('');
+  return `<tr>
+    <td class="td-no">${String(i+1).padStart(2,'0')}</td>
+    <td><input type="text" value="${esc(r.route)}" oninput="patchRow('${sid}',${i},'route',this.value)"></td>
+    <td><input type="text" class="time-in" value="${esc(r.target)}" placeholder="HH:MM" oninput="patchRow('${sid}',${i},'target',this.value)"></td>
+    <td><input type="text" class="time-in" value="${esc(r.actual)}" placeholder="HH:MM" oninput="patchRow('${sid}',${i},'actual',this.value)"></td>
+    <td><input type="text" class="scanner-in" value="${esc(r.scanner)}" oninput="patchRow('${sid}',${i},'scanner',this.value)"></td>
+    <td><select onchange="patchRow('${sid}',${i},'status',this.value);applyStatusStyle(this)">${opts}</select></td>
+    <td class="td-comp" id="comp-${sid}-${i}">${compBadge(calcCompliance(r))}</td>
+    <td><input type="text" value="${esc(r.remarks)}" oninput="patchRow('${sid}',${i},'remarks',this.value)"></td>
+    <td class="td-del"><button class="del-btn" onclick="deleteRow('${sid}',${i})">✕</button></td>
+  </tr>`;
+}
+
+function esc(s) { return String(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function applyStatusStyle(sel) {
+  const m = {'On time':'color:#1a6b3a','Delayed':'color:#8b2e0a','Early':'color:#0a4f7a','Cancelled':'color:#888'};
+  sel.style.cssText = m[sel.value]||'';
+}
+function applyAllStatuses() { document.querySelectorAll('td select').forEach(applyStatusStyle); }
+
+/* ── CSV ── */
+function exportCSV() {
+  const s = getSheet(activeId); if (!s) { toast('No active sheet'); return; }
+  const rows = [['#','Route/Zone','Target Time','Actual Time','Scanner','Status','Compliance','Remarks']];
+  s.rows.forEach((r,i) => {
+    const c = calcCompliance(r);
+    rows.push([i+1,r.route,r.target,r.actual,r.scanner,r.status,c==='ok'?'Compliant':c==='fail'?'Non-Compliant':'Pending',r.remarks]);
+  });
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `${s.sheetNo}.csv`; a.click();
+  toast('CSV exported');
+}
+
+/* ── INIT ── */
+load(); renderSidebar();
+if (sheets.length) activateSheet(sheets[0].id);
+else document.getElementById('empty-state').style.display='';
+</script>
+
+<!-- PWA Service Worker + Install Banner -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('SW registered', r.scope))
+      .catch(e => console.warn('SW failed', e));
+  });
+}
+
+// Install prompt (Android Chrome)
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+</script>
+</body>
+</html>
