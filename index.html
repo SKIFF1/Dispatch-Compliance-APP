@@ -222,6 +222,119 @@
   /* Safe area for notch phones */
   .topnav { padding-top: env(safe-area-inset-top); }
   body { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* ═══════════════════════════════════════════
+     MOBILE RESPONSIVE  (≤ 768px)
+  ═══════════════════════════════════════════ */
+  @media (max-width: 768px) {
+
+    /* NAV */
+    .topnav { padding: 0 1rem; height: 52px; }
+    .nav-sub  { display: none; }
+    .nav-title { font-size: 13px; }
+    .nav-icon  { width: 30px; height: 30px; }
+    .nav-icon svg { width: 17px; height: 17px; }
+    .nav-actions { gap: 5px; }
+    .nav-btn  { padding: 6px 10px; font-size: 12px; }
+    /* hide text labels on small screens, keep emoji */
+    .nav-btn span.btn-label { display: none; }
+
+    /* LAYOUT — stack sidebar above content */
+    .app { flex-direction: column; }
+
+    /* SIDEBAR → horizontal scrolling strip */
+    .sidebar {
+      width: 100%; min-width: unset; max-height: unset;
+      position: static; border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 0 0;
+      display: flex; flex-direction: column;
+    }
+    .new-sheet-btn { margin: 0 0.75rem 0.6rem; width: calc(100% - 1.5rem); padding: 10px; font-size: 14px; }
+    .sidebar-label { padding: 0 0.75rem; }
+    #sidebar-list  {
+      display: flex; flex-direction: row; overflow-x: auto;
+      padding: 0.3rem 0.75rem 0.6rem; gap: 8px;
+    }
+    #sidebar-list::-webkit-scrollbar { height: 3px; }
+    #sidebar-list::-webkit-scrollbar-thumb { background: #c8d0e0; border-radius: 4px; }
+    .sidebar-item {
+      flex-shrink: 0; border-left: none; border-bottom: 3px solid transparent;
+      border-radius: 8px; background: var(--surface);
+      padding: 6px 10px; min-width: 130px;
+    }
+    .sidebar-item.active { border-bottom-color: var(--navy-mid); background: #e8edf7; }
+    .sidebar-date { font-size: 10px; }
+    .sidebar-pct  { font-size: 10px; }
+
+    /* MAIN */
+    .main { padding: 0.75rem; }
+
+    /* SHEET CARD */
+    .sheet-card { border-radius: 10px; }
+
+    /* HEADER */
+    .sheet-header { padding: 0.85rem 1rem; flex-wrap: wrap; gap: 8px; }
+    .sh-title { font-size: 14px; }
+    .sh-sub   { font-size: 9px; }
+    .sh-icon  { width: 36px; height: 36px; }
+    .sh-icon svg { width: 20px; height: 20px; }
+    .sh-badges { gap: 6px; flex-wrap: wrap; }
+    .sh-badge  { padding: 4px 10px; min-width: 70px; }
+    .sh-badge-val   { font-size: 12px; }
+    .sh-badge-label { font-size: 9px; }
+
+    /* META BAR */
+    .meta-bar { grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.65rem 1rem; }
+    .mf input { font-size: 13px; }
+
+    /* TARGET TOOLBAR */
+    .target-toolbar { padding: 7px 1rem; gap: 8px; }
+    .toolbar-info { display: none; }
+    .tt-sep { display: none; }
+
+    /* TABLE — allow horizontal scroll */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 640px; font-size: 12px; }
+    thead th { font-size: 9px; padding: 7px 6px; letter-spacing: 0.05em; }
+    td { padding: 4px 6px; }
+    td input, td select { font-size: 12px; }
+    td.td-no { width: 28px; font-size: 10px; }
+    td.td-comp { width: 95px; }
+    .comp-badge { font-size: 10px; padding: 2px 7px; }
+
+    /* SUMMARY BAR */
+    .summary-bar { padding: 8px 1rem; gap: 1rem; }
+    .cs-val   { font-size: 18px; }
+    .cs-label { font-size: 9px; }
+    .prog-wrap { min-width: 120px; }
+
+    /* ADD ROW BAR */
+    .add-row-bar { padding: 8px 1rem; flex-wrap: wrap; }
+
+    /* SIG BAR */
+    .sig-bar { grid-template-columns: 1fr; gap: 0.75rem; padding: 0.75rem 1rem; }
+
+    /* SHEET NOTE */
+    .sheet-note { margin: 0 1rem 0.75rem; font-size: 11px; }
+
+    /* MODALS */
+    .modal { width: calc(100vw - 2rem); max-width: 420px; padding: 1.5rem; }
+    .global-wrap { flex-wrap: wrap; }
+  }
+
+  /* ═══════════════════════════════════════════
+     VERY SMALL  (≤ 400px)
+  ═══════════════════════════════════════════ */
+  @media (max-width: 400px) {
+    .nav-title  { font-size: 12px; }
+    .nav-btn    { padding: 5px 8px; font-size: 11px; }
+    .meta-bar   { grid-template-columns: 1fr; }
+    .sh-badges  { justify-content: flex-start; }
+    table       { min-width: 560px; }
+    .summary-bar { gap: 0.6rem; }
+    .cs-val     { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -247,10 +360,10 @@
     </div>
   </div>
   <div class="nav-actions">
-    <button class="nav-btn btn-ghost" onclick="openTargetModal()">🎯 Set Targets</button>
-    <button class="nav-btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
-    <button class="nav-btn btn-ghost" onclick="window.print()">🖨 Print</button>
-    <button class="nav-btn btn-accent" onclick="newSheet()">+ New Sheet</button>
+    <button class="nav-btn btn-ghost" onclick="openTargetModal()">🎯<span class="btn-label"> Set Targets</span></button>
+    <button class="nav-btn btn-ghost" onclick="exportCSV()">⬇<span class="btn-label"> Export CSV</span></button>
+    <button class="nav-btn btn-ghost" onclick="window.print()">🖨<span class="btn-label"> Print</span></button>
+    <button class="nav-btn btn-accent" onclick="newSheet()">+<span class="btn-label"> New Sheet</span></button>
   </div>
 </nav>
 
